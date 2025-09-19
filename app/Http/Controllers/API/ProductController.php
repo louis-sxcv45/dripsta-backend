@@ -1,0 +1,81 @@
+<?php
+
+namespace App\Http\Controllers\API;
+
+use App\Helpers\ResponseFormatter;
+use App\Models\Product;
+use Illuminate\Http\Request;
+use App\Http\Controllers\Controller;
+
+use function PHPUnit\Framework\isEmpty;
+
+class ProductController extends Controller
+{
+    public function all(Request $request) {
+        $id = $request->input('id');
+        $limit = $request->input('limit', 10);
+        $name = $request->input('name');
+        $tags = $request->input('tags');
+        $categories = $request->input('categories');
+
+        $price_from = $request->input('price_from');
+        $price_to = $request->input('price_to');
+
+        if($id) {
+            $product = Product::with([
+                'category', 'galleries'
+            ])->find($id);
+
+            if($product) {
+                return ResponseFormatter::success(
+                    $product,
+                    'Product Data Successfully Retrieved'
+                );
+            } else {
+                return ResponseFormatter::error(
+                    null,
+                    'Product Data Not Found',
+                    404
+                );
+            }
+        }
+
+        $product = Product::with([
+            'category', 'galleries'
+        ]);
+        
+        if($name) {
+            $product->where('name', 'like', '%' . $name . '%');
+        }
+
+        if($tags) {
+            $product->where('tags', 'like', '%' . $tags . '%');
+        }
+
+        if($price_from) {
+            $product->where('price', '>=', $price_from);
+        }
+
+        if($price_to) {
+            $product->where('price', '<=', $price_to);
+        }
+
+        if($categories) {
+            $product->where('categories_id', $categories);
+        }
+
+        $data = $product->paginate($limit);
+
+        if ($data -> isEmpty()) {
+            return ResponseFormatter::error([
+                'data' => [],
+                'message' => 'Product Data Not Found'
+            ], 404);
+        }
+
+        return ResponseFormatter::success(
+            $data,
+            'Product Data Successfully Retrieved'
+        );
+    }
+}
